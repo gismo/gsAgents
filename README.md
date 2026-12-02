@@ -36,13 +36,38 @@ The per-task closed loop runs as **nested subagents** (requires Claude Code
 >= 2.1.172): `/gismo:implement` dispatches one `gismo:task-lead` per task,
 which spawns the task's implementer and then `gismo:task-reviewer`, re-dispatching
 the implementer with the review file on `VERDICT: FAIL` — up to 2 repair rounds —
-before returning a single `CYCLE: PASS / PASS (fix-ups applied) / PASS (review deferred) / FAIL / BLOCKED` verdict. A review whose only
+before returning a single `CYCLE: PASS / PASS (fix-ups applied) / PASS (review deferred) / FAIL / FAIL (evidence) / BLOCKED` verdict. A review whose only
 blocking findings are textual (a report claim the diff does not support, a stale
 comment) returns the third verdict, `VERDICT: PASS (fix-ups)`: the correction is
 applied once, with no second review and no repair round, because a wrong sentence
 over correct code should not cost what a wrong tolerance costs. The round-by-round
 reports and reviews stay out of the main session's context; the files under
 `.claude/plans/<slug>/tasks/` remain the audit trail.
+
+### Blocked tasks and bug fixes
+
+An agent that cannot finish its task ends the report `RESULT: BLOCKED` with a
+`## Blocker` section whose `Kind:` is one of three: `spec` (the spec is impossible,
+wrong or undecided), `prerequisite` (a defect in code outside the task's `## Files`)
+or `verification` (the verification cannot run). Meeting a spec only by adding a
+parameter, overload, branch or test that works around such a defect is not a
+deviation to report afterwards: it is the blocker. The orchestrator repairs a `spec` or
+`verification` blocker itself, except that a fix task blocked on its test goes back to
+the test task. A `prerequisite` blocker is not repaired and the task is
+not re-dispatched: it goes to you with three courses, **fix the defect first**,
+**accept the accommodation** as tracked debt written into the task's `Files` and
+criteria, or **descope** the task. The one exception is a test task whose
+independent-oracle test fails against code an earlier task of the same run changed:
+that earlier task is reopened once, with a one-line notice to you.
+
+A bug fix runs as two tasks: a red test task (`gismo:test-writer`) and a fix task
+(`gismo:implementer`) that depends on it. The red task's verification is
+`expect_red.sh`, which ends `STATUS: OK` only when every named test fails on the
+unfixed code, so the expected failure passes the evidence check. The red task is
+reviewed at `Review: full`, before the fix is built on it. The fix task may not
+edit the test, and its green log repeats the test file's checksum from the red log. A
+fix that changes an interface, so that the test cannot compile before it, keeps the
+order implement then test.
 
 ### Two gears: quick and standard
 
@@ -474,7 +499,7 @@ claim in tool-result evidence. Keep these properties when editing prompts.
 | `/gismo:dev-config` | Set build dir + parallel-jobs cap |
 | `/gismo:build-target` | Guarded `make <target>` — the only sanctioned build |
 | `/gismo:syntax-check` | Per-file `-fsyntax-only` gate via `compile_commands.json` |
-| `/gismo:run-tests` | Build + run unit tests, optionally filtered |
+| `/gismo:run-tests` | Build + run unit tests, optionally filtered; `expect_red.sh` checks that named tests fail (the red run of a bug fix) |
 | `/gismo:tree` | Core-library map (src/, examples/, unittests/) |
 | `/gismo:module-map` | Per-submodule context for `optional/` modules |
 | `/gismo:audit-models` | Check each subagent ran on the tier its definition declares |
