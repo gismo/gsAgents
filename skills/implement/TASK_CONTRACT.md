@@ -84,11 +84,20 @@ A status table may gain rows and columns; no cell is overwritten without a dated
 note. This covers statements of what is true or done (the premises in `Context`,
 any status); the instruction lines — `Review:`, `Files`, the acceptance
 criteria — are what the task is told to do, and a correction to them is made in
-place.
+place. A correction made after a `RESULT: BLOCKED` is still made in place, and is
+also recorded as a dated `Update` paragraph in the task file naming the blocker
+it answers.
 
 Write `## Acceptance criteria` as real, independently checkable items, not one
 criterion artificially split into several. They live in the task file only; the
 native task list carries one entry per task, never one per criterion.
+
+For the red test task of a bug fix, the `Test command` is the build followed by
+`expect_red.sh <TestName>... -- <test file>...` (the script is described in
+`${CLAUDE_PLUGIN_ROOT}/skills/run-tests/SKILL.md`), and the acceptance criterion
+is that the named tests are red on the unfixed code, not that the suite passes.
+Its `Review:` level is `full`: the reviewer asks where the expected value comes
+from before the fix task is built on the test.
 
 The `Review:` level is the orchestrator's cost/robustness dial, fixed at
 decomposition time:
@@ -293,8 +302,11 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    (`SendMessage`, or a fresh dispatch of the same type if it is gone) to "run
    the task's verification through run_logged.sh and cite the logs; change no
    code". No reviewer follows it and no repair round is spent. Afterwards the
-   same test applies. `RESULT: BLOCKED` (the verification cannot run) is
-   `CYCLE: BLOCKED`. Every other outcome is an **evidence failure**: a cited
+   same test applies. A report ending `RESULT: BLOCKED` is a blocked task at
+   any review level, whatever its `Kind:` (a `prerequisite` blocker is never
+   an evidence failure and never earns a repair round): it is `CYCLE: BLOCKED`
+   and is routed by the `Kind:` of its `## Blocker` section. Every other
+   outcome is an **evidence failure**: a cited
    verification log whose last line is not `STATUS: OK` (the verification ran
    and failed — an artifact defect), or a pass that still yields no evidence.
    The task-lead cannot write files, so it returns `CYCLE: FAIL (evidence)`
@@ -335,7 +347,7 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    finding: convert it into the normal FAIL route above, reviewer included,
    counted against the cap.
 4. `RESULT: BLOCKED` or a reviewer-confirmed spec defect ends the cycle at
-   once — repair rounds cannot fix a broken spec.
+   once — repair rounds cannot fix a broken spec or a defect outside the task.
 
    **A pass is finished only if the agent's returned final message ends with
    its completion line** — the text the `Agent` tool or a `SendMessage` reply
@@ -348,7 +360,12 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    `CYCLE: BLOCKED` with the reason `no result after re-nudge`.
 5. Return `CYCLE: PASS | PASS (fix-ups applied) | PASS (review deferred) | FAIL | FAIL (evidence) | BLOCKED`
    plus rounds used, the outstanding fixes (FAIL) or the blocker (BLOCKED). A
-   `BLOCKED` caused by an agent that returned twice without its completion line
+   `BLOCKED` return carries a line `Blocker kind: <kind>` (`spec`, `prerequisite`
+   or `verification`, from the report's `## Blocker` section) and that section
+   verbatim. A report that ends `RESULT: BLOCKED` without a `## Blocker` section
+   or without a `Kind:` is sent back to its agent once for the section (no code
+   changes, no repair round spent); if it still has none, the return carries
+   `Blocker kind: missing`, which the orchestrator puts to the user. A `BLOCKED` caused by an agent that returned twice without its completion line
    states the reason `no result after re-nudge`, distinct from a spec defect.
    The task-lead edits no files and its
    Bash is read-only inspection (`git diff`, reading a report, `review_lint.sh`) — never a build
@@ -390,7 +407,14 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    one call — and `gismo:indexer` (sonnet) only when the answer needs
    multi-step exploration. Never any other agent type.
 3. Implement within the listed files. If the spec turns out to be impossible or
-   wrong, STOP and write the blocker into your report — do not improvise scope.
+   wrong, or if meeting it would mean accommodating a defect in code outside the
+   task's `## Files`, STOP and write the blocker into your report — do not
+   improvise scope. An accommodation is a parameter, overload, branch or test
+   whose purpose is to make the task work despite that defect. It is not a
+   deviation to report afterwards: it is the blocker.
+   Change files in the tree with the Edit and Write tools only. Shell commands
+   that rewrite a file (`sed -i`, a Python or shell script) are for scratch
+   files and logs outside the tree.
    **Advice comes from exactly one source, chosen by config — never two.**
    `bash ${CLAUDE_PLUGIN_ROOT}/skills/dev-config/scripts/gismo_env.sh` prints
    `GISMO_ADVISOR` (you already run this via the build scripts):
@@ -455,6 +479,15 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    markdown-only tasks a logged link or render check (a `grep`/`ls` of the
    referenced paths and anchors, or the repo's markdown checker if it has one).
    Either is cited by log reference like any other output.
+
+   A fix task that follows a red test task lists the source files only; the test
+   file is named under `Context` as read-only, and you do not edit it. Its
+   `Test command` is one logged command that prints the test file's checksum and
+   runs the suite, `bash -c 'md5sum <test files>; run_unittests.sh --no-build <suite-prefix>'`
+   (with the script's full path), so that the checksum can be compared with
+   the one in the red log. If the test looks wrong, that is `RESULT: BLOCKED` with
+   `Kind: spec` and `Where` the test file:line: the orchestrator sends it back to
+   the test task, and the red run is repeated before the fix resumes.
 5. Write `NN-report.md` — **this is where the reasoning goes, not the source**
    (see comment discipline below): files changed, what was done, verification evidence
    (the STATUS lines, cited as the last line of their logs, + relevant output tails), and any deviation from the spec
@@ -473,7 +506,30 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    is worse than no quote, because it survives review that real evidence would
    not.
    Do not write `RESULT: DONE` while an acceptance criterion is unmet. End the
-   file with `RESULT: DONE` or `RESULT: BLOCKED`. Later passes never rewrite
+   file with `RESULT: DONE` or `RESULT: BLOCKED`. A blocked report carries a
+   `## Blocker` section before that line; the kind lives there, never on the
+   `RESULT:` line:
+
+   ```
+   ## Blocker
+   Kind: spec | prerequisite | verification
+   Where: <file:line>
+   Reproducer: <log path:L1-L2>
+   Needed: <what the task needs that it does not have>
+   Accommodation not made: <what would have had to be added to work around it>
+   Files changed so far: <list, or none>
+   ```
+
+   - `spec`: the spec is impossible, wrong or undecided. `Where` is the spec line
+     (for a fix task whose test looks wrong, the test file:line).
+   - `prerequisite`: a defect in code outside the task's `## Files`. `Where` is the
+     defect; `Reproducer` is a `run_logged.sh` log showing it, or one line saying why
+     it cannot be run. Without both, the blocker is a `spec` blocker: naming the
+     defect and showing it is what separates "B is broken" from "this task is hard".
+   - `verification`: the verification cannot run.
+
+   Partial work stays in the tree untouched: no revert, no patch file, no git write.
+   What happens to it is the owner's decision. Later passes never rewrite
    what is already written: each appends a section headed `## Round N` (N is the
    round of the cycle it belongs to; a fix-up or evidence pass adds the suffix
    `(fix-ups)` or `(evidence)`) and ends that section with its own completion
@@ -517,9 +573,15 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    the dispatch with kind `evidence`. You may re-run the task's verification
    through `run_logged.sh` and cite the logs; you must not change code. Append a
    `## Round N (evidence)` section that cites the logs and end it with an updated
-   `RESULT: DONE` — or `RESULT: BLOCKED` if the verification cannot run, which
-   ends the cycle `CYCLE: BLOCKED`. A verification that runs and fails is a
-   defect in the artifact, not a blocker: end `RESULT: DONE` citing the failing
+   `RESULT: DONE` — or `RESULT: BLOCKED` (the verification cannot run, or the
+   `prerequisite` blocker below), which ends the cycle `CYCLE: BLOCKED`. A verification that runs and fails is a
+   defect in the artifact, not a blocker, except a new test with an independent
+   oracle that is expected to pass and fails against the implementation: that
+   is a finding against the implementation, reported `RESULT: BLOCKED` with
+   `Kind: prerequisite` (see `agents/test-writer.md`), and the test is not
+   repaired to fit. The red test task of a bug fix expects its test to fail:
+   there the failure is the task's result, verified by `expect_red.sh`, and the
+   task ends `RESULT: DONE`. Otherwise end `RESULT: DONE` citing the failing
    log (its last line `STATUS: FAIL`), and the cycle takes the evidence route
    (`CYCLE: FAIL (evidence)`). The pass costs no repair round. End your
    returned final message with that same completion line.
@@ -670,8 +732,19 @@ each, plus cross-task consistency notes). Both follow:
       text *is* the deliverable (doc tasks, documentation acceptance criteria,
       the doxygen contract of a public API), which is a `FAIL`.
    5. On test tasks, **falsification evidence** (each new test observed to
-      FAIL once, per the test-writer's protocol) present in the report.
-   6. No out-of-scope files touched, no scope creep.
+      FAIL once, per the test-writer's protocol) present in the report. On the
+      red test task of a bug fix the evidence is the red log: it ends
+      `STATUS: OK` from `expect_red.sh` and names the test. On the fix task the
+      green log shows that test passing, and its md5 value for each test file
+      equals the red log's (compare the values, not the whole line, so that a
+      different spelling of the path is not a mismatch). A test that is red by
+      a signal is read once more: the crash must be the bug, not a fault in the test. On the red task, ask where the
+      expected value comes from: it must be the documented behaviour, not the
+      code's output.
+   6. No out-of-scope files touched, no scope creep. A public signature, overload
+      or `TEST` that the spec does not name is a finding whatever reason the report
+      gives. One that exists to accommodate a defect outside the task is a `FAIL`:
+      the required fix is to remove it and report the blocker.
    7. **G+Smo conventions** (the rulebook is
       `${CLAUDE_PLUGIN_ROOT}/skills/review/CONVENTIONS.md`: `give()` not `std::move`,
       GISMO_EXPORT/.cpp for non-template free functions, h/hpp/_.cpp split) and comment
