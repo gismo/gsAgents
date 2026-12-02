@@ -391,6 +391,9 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
    multi-step exploration. Never any other agent type.
 3. Implement within the listed files. If the spec turns out to be impossible or
    wrong, STOP and write the blocker into your report — do not improvise scope.
+   Change files in the tree with the Edit and Write tools only. Shell commands
+   that rewrite a file (`sed -i`, a Python or shell script) are for scratch
+   files and logs outside the tree.
    **Advice comes from exactly one source, chosen by config — never two.**
    `bash ${CLAUDE_PLUGIN_ROOT}/skills/dev-config/scripts/gismo_env.sh` prints
    `GISMO_ADVISOR` (you already run this via the build scripts):
