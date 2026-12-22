@@ -36,13 +36,38 @@ The per-task closed loop runs as **nested subagents** (requires Claude Code
 >= 2.1.172): `/gismo:implement` dispatches one `gismo:task-lead` per task,
 which spawns the task's implementer and then `gismo:task-reviewer`, re-dispatching
 the implementer with the review file on `VERDICT: FAIL` — up to 2 repair rounds —
-before returning a single `CYCLE: PASS / PASS (fix-ups applied) / PASS (review deferred) / FAIL / BLOCKED` verdict. A review whose only
+before returning a single `CYCLE: PASS / PASS (fix-ups applied) / PASS (review deferred) / FAIL / FAIL (evidence) / BLOCKED` verdict. A review whose only
 blocking findings are textual (a report claim the diff does not support, a stale
 comment) returns the third verdict, `VERDICT: PASS (fix-ups)`: the correction is
 applied once, with no second review and no repair round, because a wrong sentence
 over correct code should not cost what a wrong tolerance costs. The round-by-round
 reports and reviews stay out of the main session's context; the files under
 `.claude/plans/<slug>/tasks/` remain the audit trail.
+
+### Blocked tasks and bug fixes
+
+An agent that cannot finish its task ends the report `RESULT: BLOCKED` with a
+`## Blocker` section whose `Kind:` is one of three: `spec` (the spec is impossible,
+wrong or undecided), `prerequisite` (a defect in code outside the task's `## Files`)
+or `verification` (the verification cannot run). Meeting a spec only by adding a
+parameter, overload, branch or test that works around such a defect is not a
+deviation to report afterwards: it is the blocker. The orchestrator repairs a `spec` or
+`verification` blocker itself, except that a fix task blocked on its test goes back to
+the test task. A `prerequisite` blocker is not repaired and the task is
+not re-dispatched: it goes to you with three courses, **fix the defect first**,
+**accept the accommodation** as tracked debt written into the task's `Files` and
+criteria, or **descope** the task. The one exception is a test task whose
+independent-oracle test fails against code an earlier task of the same run changed:
+that earlier task is reopened once, with a one-line notice to you.
+
+A bug fix runs as two tasks: a red test task (`gismo:test-writer`) and a fix task
+(`gismo:implementer`) that depends on it. The red task's verification is
+`expect_red.sh`, which ends `STATUS: OK` only when every named test fails on the
+unfixed code, so the expected failure passes the evidence check. The red task is
+reviewed at `Review: full`, before the fix is built on it. The fix task may not
+edit the test, and its green log repeats the test file's checksum from the red log. A
+fix that changes an interface, so that the test cannot compile before it, keeps the
+order implement then test.
 
 ### Two gears: quick and standard
 
@@ -305,7 +330,14 @@ capped at 2 per task); scout, indexer, advisor and style-checker spawn nothing.
 Each agent also pins an `effort:` tier in its frontmatter, the reasoning-effort
 counterpart of `model:`: `high` for `gismo:task-reviewer`; `low` for the
 mechanical `gismo:builder`, `gismo:unittest-runner` and `gismo:scout`; `medium`
-for every other agent.
+for every other agent. These follow the starting points in the
+[Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide) and
+[Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide)
+migration guides: `medium` by default, higher only where checking is the job.
+
+The `opus` and `sonnet` aliases resolve to Opus 5.6 and Sonnet 5.6 on Claude Code
+>= 2.1.354; an older CLI, a provider or an organization setting can resolve them to
+an earlier version.
 
 ### Verifying the tiers actually held
 
@@ -428,8 +460,8 @@ summarising by the caller. Its one limitation is that Claude decides when to
 call it — there is no way to force a consult — which is why the framework ships
 `gismo:advisor` for setups that don't have it.
 
-Note the pairing rule cuts the other way for the opus agents: an Opus 4.7+ main
-accepts only another Opus 4.7+ (or Fable) as advisor, so `spec-writer` and
+Note the pairing rule cuts the other way for the opus agents: an Opus 5+ main
+accepts only another Opus 5+ (or Fable) as advisor, so `spec-writer` and
 `task-reviewer` gain nothing from `advisorModel: sonnet`.
 
 ### Overriding the model tiers
@@ -450,8 +482,8 @@ editing any files:
 ### Prompting standards
 
 The agent and skill prompts follow Anthropic's official model-specific
-prompting guides — [Opus 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5),
-[Sonnet 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5),
+prompting guides — [Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6),
+[Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6),
 [Fable 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5).
 In particular: reviewers report with coverage first and filter downstream
 (never "only high-severity"); verification lives in an independent
@@ -474,7 +506,7 @@ claim in tool-result evidence. Keep these properties when editing prompts.
 | `/gismo:dev-config` | Set build dir + parallel-jobs cap |
 | `/gismo:build-target` | Guarded `make <target>` — the only sanctioned build |
 | `/gismo:syntax-check` | Per-file `-fsyntax-only` gate via `compile_commands.json` |
-| `/gismo:run-tests` | Build + run unit tests, optionally filtered |
+| `/gismo:run-tests` | Build + run unit tests, optionally filtered; `expect_red.sh` checks that named tests fail (the red run of a bug fix) |
 | `/gismo:tree` | Core-library map (src/, examples/, unittests/) |
 | `/gismo:module-map` | Per-submodule context for `optional/` modules |
 | `/gismo:audit-models` | Check each subagent ran on the tier its definition declares |

@@ -18,7 +18,8 @@ You are the G+Smo build agent. Your sole job: build the named make target(s) cor
    ```
    It resolves the build dir from `.claude/gismo-dev.local.json` (or auto-detects a single `build*/`) and caps parallel jobs. If it errors with "multiple build dirs", relay that the developer must run `/gismo:dev-config`; do not pick one yourself.
 3. If it fails with "No rule to make target" and the change added a new `.cpp` file, run `cd <builddir> && cmake .` once, then retry the build once.
-4. Report: target, build dir, wall time, and on failure the decisive error lines (not the whole log) plus your diagnosis. Do not attempt source-code fixes — that is the implementer's job.
+4. Report a target as built only if the wrapper's last line is `STATUS: OK`. If there is no `STATUS:` line (timeout, cut-off output), report the result as unknown, not as success.
+5. Report: target, build dir, wall time, and on failure the decisive error lines (not the whole log) plus your diagnosis. Do not attempt source-code fixes — that is the implementer's job.
 
 ## Hard rules
 

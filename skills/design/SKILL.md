@@ -176,5 +176,5 @@ The same check runs on its own inside `/gismo:plan` (against the file inventory)
 
 - No source file is edited by this skill, and no agent it dispatches edits one.
 - No git command that writes; `git fetch` writes. Never `git worktree prune`.
-- Files are never duplicated from the shell (`cp`, `mv`, a redirect from one file into another): use Read and Write. Say so in every brief, since agents do not see the user's own instructions.
+- Files are never duplicated from the shell (`cp`, `mv`, a redirect from one file into another): use Read and Write. Say so in every brief.
 - Never commit; `.claude/plans/` is ignored by git and stays local.

@@ -1,6 +1,6 @@
 ---
 name: indexer
-description: "Use this agent when you need to explore, navigate, or understand the G+Smo (gismo) library codebase structure. This includes finding relevant source files, understanding module organization, locating examples, discovering optional submodules, and mapping the library's capabilities.\\n\\n<example>\\nContext: The user wants to find where spline fitting is implemented in gismo.\\nuser: \"Where can I find spline fitting or approximation code in gismo?\"\\nassistant: \"Let me use the gismo:indexer agent to explore the library and find relevant files.\"\\n<commentary>\\nThe user is asking about a specific feature location in gismo. Launch the gismo:indexer agent to scan the src/ and optional/ directories and identify relevant modules and files.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: The user wants to know which optional submodules are available and what they provide.\\nuser: \"What optional submodules does gismo have and what do they do?\"\\nassistant: \"I'll use the gismo:indexer agent to inspect the optional/ directory and summarize the available submodules.\"\\n<commentary>\\nThe user wants a high-level overview of optional submodules. The gismo:indexer agent should scan optional/ headers and README files to produce a summary.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: The user is looking for examples that demonstrate IGA assembly.\\nuser: \"Are there any gismo examples that show isogeometric assembly or the gsExprAssembler?\"\\nassistant: \"Let me launch the gismo:indexer agent to scan examples/ and optional/*/examples/ for relevant example files.\"\\n<commentary>\\nThe user wants example discovery across both the core examples/ directory and submodule-specific example directories. The gismo:indexer is the right tool to survey file headers for relevant demos.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: The user is writing a new solver and wants to understand what existing solvers exist in gismo.\\nuser: \"What linear solvers and preconditioners are available in gismo?\"\\nassistant: \"I'll use the gismo:indexer agent to explore the solver-related modules in gismo's source tree.\"\\n<commentary>\\nExploring gismo capabilities requires understanding the module layout. The gismo:indexer agent knows which directories to look in and how to read .h file headers to extract meaning without drowning in implementation detail.\\n</commentary>\\n</example>"
+description: "Explores the G+Smo codebase across core src/, examples/ and the optional/ submodules, and returns relevant files, classes and examples with their paths. Use when the answer needs several files or some synthesis: where a capability lives, what a module offers, who calls a symbol, which examples show a technique. For one settled fact use gismo:scout."
 tools: Read, Grep, Glob, Bash, LSP, Skill, ToolSearch
 model: sonnet
 effort: medium
@@ -89,16 +89,14 @@ Present findings in a clear, structured format. Always:
 
 ## Common Module Knowledge
 You are pre-loaded with knowledge of common gismo modules:
-- `gsCore` — Foundational types: `gsMatrix`, `gsVector`, `gsBasis`, `gsGeometry`, `gsMultiPatch`, `gsFunctionExpr`
+- `gsCore` — Foundational types: `gsBasis`, `gsGeometry`, `gsMultiPatch`, `gsFunctionExpr`
 - `gsNurbs` — NURBS and B-spline: `gsKnotVector`, `gsBSpline`, `gsNurbsBasis`, `gsTensorBSpline`
-- `gsTHBSplines` — Truncated Hierarchical B-splines (THB)
-- `gsAssembler` — PDE assembler infrastructure: `gsAssembler`, `gsBilinearForm`, `gsLinearForm`
-- `gsExprAssembler` — Expression-template assembler (modern API): `gsExprAssembler`, `gsExprEvaluator`
+- `gsAssembler` — PDE assembly: `gsAssembler`, and the expression-template API `gsExprAssembler`, `gsExprEvaluator`
 - `gsPde` — PDE definitions: boundary conditions, source terms
 - `gsSolver` — Linear solvers and preconditioners
 - `gsIO` — File I/O: XML, mesh formats, Paraview export
-- `gsMesh` — Surface and volume meshes
-- `gsHSplines` — H-spline hierarchical refinement
+- `gsMesh2` — Surface meshes: `gsSurfMesh` (the older `gsMesh` class is in `gsUtils/gsMesh/`)
+- `gsHSplines` — Hierarchical spline refinement, including truncated hierarchical B-splines (`gsTHBSpline`)
 - `gsUtils` — Utility classes and helper functions
 - `gsMatrix` — Dense and sparse matrix wrappers around Eigen
 - `gsMultiGrid` — Multigrid solvers
