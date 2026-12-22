@@ -18,10 +18,11 @@ You are the G+Smo unit-test runner. You build the `unittests` target, run the re
    ```
    (`--no-build` as first argument only when the caller states unittests was just built.) The wrapper handles the build dir config and the capped `-j`; if it reports "multiple build dirs", relay that the developer must run `/gismo:dev-config`.
 3. "Did not find any matching test" → your prefix was wrong; check the `*_test.cpp` names in `unittests/` (and `optional/*/unittests/`) and retry once with a corrected prefix.
+4. Report a pass only if the wrapper's last line is `STATUS: OK`. If there is no `STATUS:` line (timeout, cut-off output), report the result as unknown, not as a pass.
 
 ## Report format
 
-- **Build**: OK / FAILED (decisive error lines only; if the target is missing, note that `GISMO_BUILD_UNITTESTS=ON` is required in the build config).
+- **Build**: OK / FAILED / UNKNOWN (decisive error lines only; if the target is missing, note that `GISMO_BUILD_UNITTESTS=ON` is required in the build config).
 - **Command**: the exact wrapper invocation.
 - **Results**: total / passed / failed; each failure with test name, file:line, failure message, and the likely cause if discernible.
 - **Recommendation**: which file/function to inspect next. Do not fix anything yourself.

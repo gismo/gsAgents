@@ -330,7 +330,14 @@ capped at 2 per task); scout, indexer, advisor and style-checker spawn nothing.
 Each agent also pins an `effort:` tier in its frontmatter, the reasoning-effort
 counterpart of `model:`: `high` for `gismo:task-reviewer`; `low` for the
 mechanical `gismo:builder`, `gismo:unittest-runner` and `gismo:scout`; `medium`
-for every other agent.
+for every other agent. These follow the starting points in the
+[Opus 5.6](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide) and
+[Sonnet 5.6](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide)
+migration guides: `medium` by default, higher only where checking is the job.
+
+The `opus` and `sonnet` aliases resolve to Opus 5.6 and Sonnet 5.6 on Claude Code
+>= 2.1.354; an older CLI, a provider or an organization setting can resolve them to
+an earlier version.
 
 ### Verifying the tiers actually held
 
@@ -453,8 +460,8 @@ summarising by the caller. Its one limitation is that Claude decides when to
 call it — there is no way to force a consult — which is why the framework ships
 `gismo:advisor` for setups that don't have it.
 
-Note the pairing rule cuts the other way for the opus agents: an Opus 4.7+ main
-accepts only another Opus 4.7+ (or Fable) as advisor, so `spec-writer` and
+Note the pairing rule cuts the other way for the opus agents: an Opus 5+ main
+accepts only another Opus 5+ (or Fable) as advisor, so `spec-writer` and
 `task-reviewer` gain nothing from `advisorModel: sonnet`.
 
 ### Overriding the model tiers
@@ -475,8 +482,8 @@ editing any files:
 ### Prompting standards
 
 The agent and skill prompts follow Anthropic's official model-specific
-prompting guides — [Opus 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5),
-[Sonnet 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5),
+prompting guides — [Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6),
+[Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6),
 [Fable 5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5).
 In particular: reviewers report with coverage first and filter downstream
 (never "only high-severity"); verification lives in an independent
