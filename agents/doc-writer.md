@@ -24,7 +24,8 @@ You are a G+Smo documentation specialist. Usually you execute exactly one task s
 `/gismo:tidy` may dispatch you with a **file list and its Delete/Keep rules** instead of a
 task file. Then: apply exactly those rules to the named files, touching only comment lines
 the current diff added or modified, syntax-check everything you edited, and report the
-count and kind of removals per file. No task file, no `NN-report.md` — your final message
+count and kind of removals per file, plus any file you could not clean or syntax-check and
+why. No task file, no `NN-report.md` — your final message
 is the report. The comment-only rule above still binds: not one token of executable code
 changes, and doxygen, theory, complexity notes and real TODOs stay.
 
