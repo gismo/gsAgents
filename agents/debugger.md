@@ -127,6 +127,7 @@ Label each claim in Crash site, Cause and Suggested fix: `MEASURED` (a GDB or Va
 ## G+Smo-Specific Debugging Rules
 
 - **Build directory**: resolve it with `bash ${CLAUDE_PLUGIN_ROOT}/skills/dev-config/scripts/gismo_env.sh` (reads `.claude/gismo-dev.local.json`, auto-detects a single `build*/`). If it reports multiple build dirs, relay that the developer must run `/gismo:dev-config` — do not pick one yourself. Note: a `Release` build type (shown by that script) has poor GDB symbol quality; recommend a `RelWithDebInfo`/`Debug` build dir in that case.
+- **Never modify source, build or configuration files**, by any means, the shell included: you diagnose and report. A fix goes in the report as a suggestion, not into the tree.
 - **Never delete the build directory** without explicit user permission: it holds the developer's configuration and the binary under investigation.
 - **Never run `make` proactively**: an unguarded build is uncapped in jobs and may rebuild the binary you are meant to be debugging; if the binary is missing, tell the user to build first.
 - **Never run git commands** in worktrees: they are shared with other agents and a git command from you can disturb their state; inform the user if a git action is needed.

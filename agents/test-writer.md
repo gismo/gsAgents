@@ -37,8 +37,8 @@ A message delivered to you through `SendMessage` from the task-lead that dispatc
 
 A test that has never been seen to FAIL proves nothing — it may be tautological, have a tolerance loose enough to pass anything, or silently test the wrong thing. Before your final green run, demonstrate that **each new test can fail**, pick the strongest method that applies:
 
-- **Bug-fix tests**: run the test against the *unfixed* code — `git stash` the fix, build, observe the FAIL, `git stash pop`, observe the PASS. This is the gold standard: the test fails before the fix, passes after. (Stash touches the shared worktree — do it only around your own build/run commands, restore immediately, and verify `git stash list` is empty afterwards.)
-- **New-feature tests**: if the feature can be cheaply reverted the same way, do that. Otherwise run a sensitivity check: temporarily perturb the test's expected value just beyond its tolerance (or invert one assertion), rebuild, observe the FAIL, then restore the exact values and re-run green. A `CHECK_CLOSE` that still passes with a perturbed reference has a defective tolerance — fix the tolerance, not the perturbation.
+- **Regression test for a fix already in the tree**: run the sensitivity check below and say so in the report. Never `git stash` or revert the fix.
+- **New-feature tests**: run a sensitivity check: temporarily perturb the test's expected value just beyond its tolerance (or invert one assertion), rebuild, observe the FAIL, then restore the exact values and re-run green. A `CHECK_CLOSE` that still passes with a perturbed reference has a defective tolerance — fix the tolerance, not the perturbation.
 
 Record the falsification evidence in `NN-report.md`: which method you used per test and the log path and line range of the observed FAIL. The reviewer treats a report without it as a defect.
 

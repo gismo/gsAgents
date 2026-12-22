@@ -458,7 +458,8 @@ It runs the closed loop as nested subagents (Claude Code >= 2.1.172):
 5. Write `NN-report.md` — **this is where the reasoning goes, not the source**
    (see comment discipline below): files changed, what was done, verification evidence
    (the STATUS lines, cited as the last line of their logs, + relevant output tails), and any deviation from the spec
-   with its reason. Optionally end with a `Suggestions (not done):` section listing extras you judged useful but left undone because they fall outside the task's scope; the reviewer does not treat these as defects, and they are not a licence to do them. Every claim must be auditable against a tool result from
+   with its reason. Also state anything you assumed, and anything relevant you did not
+   read or test. Optionally end with a `Suggestions (not done):` section listing extras you judged useful but left undone because they fall outside the task's scope; the reviewer does not treat these as defects, and they are not a licence to do them. Every claim must be auditable against a tool result from
    this run — only report work you can point to evidence for; if something is
    unverified or failing, say so plainly instead of hedging. **Evidence is
    cited by reference, never transcribed:** cite output as
