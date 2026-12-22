@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse guard: refuse Agent calls that override a gismo agent's tier,
-and refuse a generic agent type dispatched with no tier at all.
+refuse a generic agent type dispatched with no tier at all, and refuse the
+main-session profile dispatched as a subagent.
 
 An explicit `model` argument on the Agent tool takes precedence over the agent
 file's frontmatter, so a dispatcher can silently promote the haiku scout to opus
@@ -11,6 +12,9 @@ Generic types (`Explore`, `Plan`, `general-purpose`, `fork`, or no
 `subagent_type` at all) declare no model of their own — they inherit the
 caller's, so omitting `model` silently runs them on whatever tier the caller
 is. This also denies that, per the dispatch rule in TASK_CONTRACT.md.
+
+`gismo:orchestrator` is a profile for the main session (`claude --agent`). Its
+work rests on asking the user questions, which a subagent cannot do.
 
 The plugin wires this itself in `hooks/hooks.json`, so it is active on install
 with no configuration. Calls to agents outside this plugin, and calls whose
@@ -25,6 +29,7 @@ from pathlib import Path
 
 TIER = re.compile(r"haiku|sonnet|opus|fable")
 GENERIC_TYPES = {"", "explore", "plan", "general-purpose", "fork"}
+MAIN_SESSION_ONLY = {"gismo:orchestrator"}
 
 
 def declared_tiers(agents_dir):
@@ -71,6 +76,14 @@ def main():
     tool_input = payload.get("tool_input") or {}
     override = tool_input.get("model")
     subagent = tool_input.get("subagent_type") or ""
+
+    if subagent.lower() in MAIN_SESSION_ONLY:
+        deny(
+            f"{subagent} is a main-session profile, not a subagent: start it with "
+            f"`claude --agent {subagent}`. To carry out a plan from this session, "
+            "invoke /gismo:implement."
+        )
+        return 0
 
     if not override and subagent.lower() in GENERIC_TYPES:
         deny(

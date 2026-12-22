@@ -31,6 +31,7 @@ parallelism has exhausted RAM and crashed machines).
 | `gismo:indexer` | sonnet | Codebase exploration (reads generated maps) |
 | `gismo:scout` | haiku | One-shot factual lookups (`file:line`, signatures) |
 | `gismo:advisor` | opus | Mid-task consultant for the sonnet implementers |
+| `gismo:orchestrator` | your session's model | Main-session profile, started with `claude --agent`; never a subagent (see below) |
 
 The per-task closed loop runs as **nested subagents** (requires Claude Code
 >= 2.1.172): `/gismo:implement` dispatches one `gismo:task-lead` per task,
@@ -43,6 +44,29 @@ applied once, with no second review and no repair round, because a wrong sentenc
 over correct code should not cost what a wrong tolerance costs. The round-by-round
 reports and reviews stay out of the main session's context; the files under
 `.claude/plans/<slug>/tasks/` remain the audit trail.
+
+### Starting a session as the orchestrator
+
+```bash
+cd /path/to/gismo
+claude --agent gismo:orchestrator --name <slug>
+claude --agent gismo:orchestrator --name <slug> "/gismo:implement <slug>"   # with a first prompt
+```
+
+The whole session then runs as `gismo:orchestrator`: it routes each request to the
+matching `/gismo:*` skill, dispatches the agents above and leaves source files to them.
+Without the profile a session takes that role only once a skill such as
+`/gismo:implement` is invoked, and holds it only as long as the skill's text survives
+in the context; the profile puts it in the system prompt.
+
+- To make it the default in one worktree, set `"agent": "gismo:orchestrator"` in that
+  worktree's `.claude/settings.json`. `--agent` on the command line overrides it.
+- The profile replaces Claude Code's default system prompt. `CLAUDE.md` still loads.
+- It can dispatch only this plugin's agents, and has only the tools its `tools:` line
+  names, so no MCP tools. Use a normal session for other work, `/gismo:diagnose`
+  included.
+- Not editing source is an instruction, not a permission: the session holds `Write` and
+  `Edit` for the plan files.
 
 ### Two gears: quick and standard
 
@@ -341,7 +365,7 @@ The first case is caught before it costs anything: the plugin ships a
 denies any `Agent` call passing a `model` that contradicts the target agent's
 frontmatter, with a reason the caller sees. It needs no configuration and does
 nothing to calls that pass no model, or that target an agent outside this
-plugin. The prose rule it enforces is in `TASK_CONTRACT.md`; the hook exists
+plugin. The same hook refuses `gismo:orchestrator` as a subagent. The prose rule it enforces is in `TASK_CONTRACT.md`; the hook exists
 because that rule has been broken in practice — an orchestrator once appended
 "use opus for the implementer and reviewer sub-dispatches" to a task-lead
 prompt, silently reverting the sonnet/opus split for a whole run.
