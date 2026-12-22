@@ -9,7 +9,7 @@ The orchestrator existed only as text inside `/gismo:implement` and `/gismo:revi
 took the role when a skill was invoked, and held it only while that text was in its context. The
 maintainer wants to start a session in the role.
 
-It is released ahead of the blocker-routing and test-first work on `release-0.11.0`, whose record
+It is released ahead of the blocker-routing and test-first work (0.14.0), whose record
 had postponed it: this change is easy to try on its own, and that one needs pilot runs.
 
 ## 2. Decisions

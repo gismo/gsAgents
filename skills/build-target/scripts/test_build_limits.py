@@ -1,5 +1,5 @@
-"""pytest suite for the machine-wide limits: gismo_limits.sh, run_capped.sh, and the job pool and
-memory retry of build_target.sh.
+"""pytest suite for the machine-wide limits: gismo_limits.sh, run_capped.sh, the job pool and
+memory retry of build_target.sh, and how expect_red.sh reads a memory kill.
 
 Every test has its own systemd slice, pool directory and G+Smo-like checkout under
 ``tmp_path``; nothing touches ``gismo-build.slice``. Tests of the cap are skipped where the
@@ -24,6 +24,7 @@ CONFIG = SKILLS / "dev-config" / "scripts"
 CAPPED = CONFIG / "run_capped.sh"
 LIMITS = CONFIG / "gismo_limits.sh"
 BUILD = SKILLS / "build-target" / "scripts" / "build_target.sh"
+EXPECT_RED = SKILLS / "run-tests" / "scripts" / "expect_red.sh"
 
 #: Allocates and touches 200 MiB (bytearray zero-fills), then holds it.
 HOG = "python3 -c \"import time; x = bytearray(200 << 20); time.sleep(0.8)\""
@@ -245,6 +246,22 @@ def test_old_make_falls_back_to_the_job_cap(env: Dict[str, str], tmp_path: Path)
     r = run([BUILD, "timed", "2"], {**e, "GISMO_JOBS": "2"})
     assert r.returncode == 0 and last(r) == "STATUS: OK" and "-j2" in r.stdout
     assert peak_jobs(env) == 2
+
+
+# --- expect_red.sh ---------------------------------------------------------------------
+
+@needs_cap
+def test_memory_kill_is_not_red(env: Dict[str, str], tmp_path: Path) -> None:
+    binary = Path(env["GISMO_BUILD_DIR"]) / "bin" / "unittests"
+    binary.parent.mkdir()
+    binary.write_text('#!/usr/bin/env bash\n[ "$1" = red ] && exit 1\n'
+                      'exec python3 -c "x = bytearray(600 << 20)"\n')
+    binary.chmod(0o755)
+    source = tmp_path / "a_test.cpp"
+    source.write_text("")
+    r = run([EXPECT_RED, "big", "--", source], env)
+    assert r.returncode == 1 and "NOT RED: big (killed for memory)" in r.stdout
+    assert last(run([EXPECT_RED, "red", "--", source], env)) == "STATUS: OK"
 
 
 # --- gismo_limits.sh ---------------------------------------------------------------------

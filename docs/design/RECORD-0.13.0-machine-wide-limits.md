@@ -41,5 +41,5 @@ same cap; no per-build `-j` limit any more.
 - Memory of debug builds and of the heaviest G+Smo files was not measured. If kills are common,
   lower `pool_jobs` before raising the cap.
 - `make` typed in a terminal is not covered.
-- `expect_red.sh`, on `release-0.11.0`, counts a crash as a red test. When that work lands on top
-  of this, it must reject a run that reports a memory kill, or such a run passes as proof of a bug.
+- `expect_red.sh` counts a crash as a red test, so a run killed for memory would pass as proof of a
+  bug. Settled in 0.14.0, which adds that script: it rejects a run that reports a memory kill.
