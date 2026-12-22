@@ -257,4 +257,4 @@ A deferred finding simply stays open in the report. Never commit; the user does.
 - No agent commits, and neither do you. No git command that writes, never `git worktree prune`. `git fetch` writes: compare against the refs already in the repository, and say in the report how old the base ref is when that matters.
 - Builds only through `gismo:builder`; never a bare `make`.
 - Never post to a pull request. The report is a file.
-- Files are never duplicated from the shell (`cp`, `mv`, a redirect from one file into another). Say so in every brief you write: agents do not see the user's own instructions.
+- Files are never duplicated from the shell (`cp`, `mv`, a redirect from one file into another). Say so in every brief you write.
