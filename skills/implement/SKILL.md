@@ -89,4 +89,4 @@ When every task has passed (in standard mode, when every task-lead has returned 
 
 ## Safety
 
-Build rules bind you too: never bare `make`, never `-j`, builds only through the skill scripts. `.claude/plans/` is gitignored — never commit it; never run git write operations at all unless the user asks.
+Build rules bind you too: never bare `make`, never `-j`, builds only through the skill scripts. `.claude/plans/` stays local — never commit it (G+Smo's own `.gitignore` does not cover it, so a broad `git add` would stage it); never run git write operations at all unless the user asks.

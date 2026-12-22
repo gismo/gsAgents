@@ -35,7 +35,7 @@ The rules for G+Smo code (memory and move semantics, header/source split, types,
 
 ## Build safety
 
-Never run bare `make`, never pass `-j` yourself, never delete or reconfigure a build dir: the machine is shared with concurrent agents and a bare or uncapped build can exhaust it, while a reconfigured build dir breaks every agent using it. All building goes through `build_target.sh` (it caps jobs and requires an explicit target). If it reports an unknown target after you added a new `.cpp`, run `cd $GISMO_BUILD_DIR && cmake .` once and retry.
+Never run bare `make`, never pass `-j` yourself, never delete or reconfigure a build dir: the machine is shared with concurrent agents and a bare or uncapped build can exhaust it, while a reconfigured build dir breaks every agent using it. All building goes through `build_target.sh` (it shares jobs and memory with every other build and requires an explicit target). If it reports an unknown target after you added a new `.cpp`, run `cd $GISMO_BUILD_DIR && cmake .` once and retry.
 
 ## Library orientation (only when your task's context is not enough)
 

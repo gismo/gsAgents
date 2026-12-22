@@ -6,6 +6,9 @@
 #             suite names, test names, and source file names
 #             (e.g. `run_unittests.sh gsMatrix` runs everything starting with gsMatrix).
 #
+# The binary runs under the memory cap shared by all builds and runs (run_capped.sh). If it
+# was killed for memory, a line starting `run_capped: memory kill` says so on stderr.
+#
 # Exit: 0 all selected tests pass, 1 failures (or no test matched), 2 setup error.
 set -u
 
@@ -29,7 +32,7 @@ BIN="$GISMO_BUILD_DIR/bin/unittests"
 
 echo "run_unittests: $BIN $*"
 start=$SECONDS
-"$BIN" "$@"
+bash "$SCRIPT_DIR/../../dev-config/scripts/run_capped.sh" "$BIN" "$@"
 rc=$?
 echo "run_unittests: finished in $(( SECONDS - start ))s (exit $rc)"
 if [ $rc -eq 0 ]; then echo "STATUS: OK"; else echo "STATUS: FAIL"; fi

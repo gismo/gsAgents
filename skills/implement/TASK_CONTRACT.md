@@ -1,6 +1,6 @@
 # G+Smo task contract (shared by orchestrator, spec-writers, task-leads, implementers, reviewer)
 
-Every feature run lives in `.claude/plans/<slug>/` (gitignored):
+Every feature run lives in `.claude/plans/<slug>/` (local, never committed):
 
 ```
 .claude/plans/<slug>/
@@ -707,7 +707,16 @@ standing in for the attack.
 ## Build safety (absolute, for every agent)
 
 - Never run bare `make` and never pass `-j` yourself: only
-  `build_target.sh <target>` (jobs come from the config, capped at nproc/2).
+  `build_target.sh <target>` (jobs come from one pool shared by all builds on the
+  machine, and all builds and runs share one memory cap).
+- Run a built binary (an example, a driver, a debug run) through
+  `bash ${CLAUDE_PLUGIN_ROOT}/skills/dev-config/scripts/run_capped.sh <command>`,
+  inside `run_logged.sh` when the run is evidence. `run_unittests.sh` and
+  `syntax_check.sh` do this themselves.
+- A line starting `run_capped: memory kill` means the kernel ended a process because
+  the machine-wide cap was reached. That is a resource problem and says nothing about the
+  code: never a finding, a failed test or a reason to change code. Run it once more; if it is
+  killed again, report it with the cap it names, as `RESULT: BLOCKED` if you cannot verify without it.
 - Never remove or reconfigure a build directory.
 - Reconfiguring (`cd <builddir> && cmake .`) is allowed only after adding a new
   .cpp file, and `build_target.sh` will tell you when it is needed.

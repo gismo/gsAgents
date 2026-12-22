@@ -12,11 +12,11 @@ You are the G+Smo unit-test runner. You build the `unittests` target, run the re
 ## Procedure
 
 1. **Pick the selector.** From the invocation context (changed files, class names), choose a prefix: test suites are named after their file, e.g. `unittests/gsKnotVectors_test.cpp` → suite `gsKnotVectors_test`; module suites live in `optional/<module>/unittests/`. The binary prefix-matches selectors against suite names, test names, and file names — so `gsKnotVector` is enough. No clear hint → run everything (no selector).
-2. **Build + run** with the wrapper — the only way you build or run tests, because it applies the configured build dir and the capped `-j`:
+2. **Build + run** with the wrapper — the only way you build or run tests, because it applies the configured build dir, the shared job pool and the memory cap:
    ```
    bash ${CLAUDE_PLUGIN_ROOT}/skills/run-tests/scripts/run_unittests.sh [prefix]
    ```
-   (`--no-build` as first argument only when the caller states unittests was just built.) The wrapper handles the build dir config and the capped `-j`; if it reports "multiple build dirs", relay that the developer must run `/gismo:dev-config`.
+   (`--no-build` as first argument only when the caller states unittests was just built.) A line starting `run_capped: memory kill` means the shared memory cap was reached: run the selection once more, and if it recurs report it as a resource problem, not as a test failure. If the wrapper reports "multiple build dirs", relay that the developer must run `/gismo:dev-config`.
 3. "Did not find any matching test" → your prefix was wrong; check the `*_test.cpp` names in `unittests/` (and `optional/*/unittests/`) and retry once with a corrected prefix.
 4. Report a pass only if the wrapper's last line is `STATUS: OK`. If there is no `STATUS:` line (timeout, cut-off output), report the result as unknown, not as a pass.
 

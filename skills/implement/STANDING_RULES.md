@@ -13,7 +13,7 @@ names the mechanism to use instead, because a blocklist covers only the commands
   suggests it: report the worktree error and stop. Read-only git (`status`, `diff`, `log`, `show`,
   `rev-parse`) is fine.
 - **Builds go through `build_target.sh`, tests through `run_unittests.sh`** (both under
-  `${CLAUDE_PLUGIN_ROOT}/skills/`). They cap the job count and refuse an unnamed target; bare
+  `${CLAUDE_PLUGIN_ROOT}/skills/`). They share jobs and memory with every other build and refuse an unnamed target; bare
   `make`, `-j`, removing or reconfiguring a build directory are covered in **Build safety** of
   `${CLAUDE_PLUGIN_ROOT}/skills/implement/TASK_CONTRACT.md`.
 - **A denied command is reported, never replaced.** If the permission system denies a command,

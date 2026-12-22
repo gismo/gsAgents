@@ -8,8 +8,8 @@ library: specialist agents for implementation, testing, examples, docs and
 review, plus guarded build / test / syntax-check skills.
 
 Build safety is built in: every compilation goes through a guarded wrapper that
-refuses bare `make` (which would build all ~61 examples) and caps `-j` (unbounded
-parallelism has exhausted RAM and crashed machines).
+refuses bare `make` (which would build all ~61 examples), and all builds and runs of all
+sessions share one job pool and one memory cap (see *Machine-wide limits*).
 
 ## What's in the plugin
 
@@ -67,6 +67,29 @@ in the context; the profile puts it in the system prompt.
   included.
 - Not editing source is an instruction, not a permission: the session holds `Write` and
   `Edit` for the plan files.
+
+### Machine-wide limits
+
+A `-j` per build does not bound what several sessions use together. Everything the plugin's
+scripts compile or run therefore shares two limits:
+
+- **One memory cap.** Commands run in the systemd user slice `gismo-build.slice` (no root
+  needed). Past the cap the kernel ends a compiler or test in that slice, not a Claude
+  session. `build_target.sh` retries such a build once with one job; a kill is always reported
+  as `run_capped: memory kill`, so that no agent takes it for a code error.
+- **One job pool.** All builds draw from one GNU make jobserver. A build that finds no free
+  slot continues with one job, so builds slow down and never queue.
+
+The defaults are a third of RAM and one job per 1.25 GiB of that; `/gismo:dev-config` changes
+them. To put your own command under the cap:
+
+```bash
+bash <plugin>/skills/dev-config/scripts/run_capped.sh <command>
+```
+
+`make` in your own terminal is not covered. Without a systemd user session commands run
+uncapped after a notice, and with GNU make older than 4.4 the per-build `-j` cap applies.
+`systemctl --user status gismo-build.slice` shows what runs in it and its memory use.
 
 ### Two gears: quick and standard
 
@@ -502,7 +525,7 @@ claim in tool-result evidence. Keep these properties when editing prompts.
 | `/gismo:review` | Review of a change at four depths (`light`, `medium`, `large`, `ultra`) into one triaged report; `resolve` to process a report with you; `cleanup` for the one-off tree cleanup |
 | `/gismo:tidy` | Strip change-narration comments from the diff before committing |
 | `/gismo:pr` | Write the pull-request description from the design, plan and review records, per repository; opens a draft pull request only on an explicit yes |
-| `/gismo:dev-config` | Set build dir + parallel-jobs cap |
+| `/gismo:dev-config` | Set the build dir, and the machine-wide memory cap and job pool |
 | `/gismo:build-target` | Guarded `make <target>` — the only sanctioned build |
 | `/gismo:syntax-check` | Per-file `-fsyntax-only` gate via `compile_commands.json` |
 | `/gismo:run-tests` | Build + run unit tests, optionally filtered |

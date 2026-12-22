@@ -42,9 +42,10 @@ Do not debug an optimised binary: symbol information is missing and the stacktra
 
 ## Step 1 — GDB Session
 
-Run the target under GDB in batch mode:
+Run the target under GDB in batch mode. `run_capped.sh` keeps all G+Smo builds and runs on the machine under one memory cap:
 
 ```bash
+bash ${CLAUDE_PLUGIN_ROOT}/skills/dev-config/scripts/run_capped.sh \
 gdb -batch -ex "set pagination off" \
     -ex "set print thread-events off" \
     -ex run \
@@ -73,6 +74,7 @@ Run Valgrind if any of the following is true:
 Valgrind invocation:
 
 ```bash
+bash ${CLAUDE_PLUGIN_ROOT}/skills/dev-config/scripts/run_capped.sh \
 valgrind --tool=memcheck \
          --track-origins=yes \
          --leak-check=full \
@@ -145,5 +147,6 @@ Label each claim in Crash site, Cause and Suggested fix: `MEASURED` (a GDB or Va
 - **GDB not installed**: report the missing dependency.
 - **Valgrind not installed**: skip Valgrind, note in report, suggest installation.
 - **No crash (clean exit)**: report exit code 0, note that the run completed without error, and suggest adding assertions or print statements to narrow down logical bugs.
+- **Memory kill**: a line starting `run_capped: memory kill` means the shared memory cap was reached and the kernel ended a process. A SIGKILL together with that line is not a crash of the target; run it once more, and if it recurs report how much memory the target needs as the finding.
 - **Timeout**: if the process runs longer than 60 seconds without output, kill it and report a possible infinite loop or deadlock.
 - **Multiple build directories**: report that `/gismo:dev-config` must be run to select one; do not guess.
